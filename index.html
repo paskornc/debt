@@ -621,6 +621,16 @@ h1{font-weight:800;font-size:22px;letter-spacing:-.02em}
 .ibtn{border-radius:999px;transition:background .15s}
 .themebtn{border-radius:14px;box-shadow:var(--sh-1);transition:transform .12s,box-shadow .15s}
 .themebtn:hover{box-shadow:var(--sh-2)}
+/* แถบหัวเรื่อง: ใช้สีหลักของธีมที่เลือก */
+header.top{background:var(--grad);color:var(--accent-fg);box-shadow:0 12px 28px -20px var(--glow)}
+header.top h1{color:var(--accent-fg)}
+header.top .month{background:var(--surface);border-color:transparent;color:var(--fg);box-shadow:var(--sh-1)}
+header.top .month .ibtn{color:var(--fg);background:transparent}
+header.top .month .ibtn:hover{background:var(--surface-2)}
+header.top .btn.primary{background:var(--accent-fg);color:var(--accent);border-color:transparent;box-shadow:0 4px 14px -6px rgba(0,0,0,.35)}
+header.top .btn.primary:hover{filter:none;background:color-mix(in srgb,var(--accent-fg) 88%,var(--accent))}
+header.top .themebtn{background:var(--surface);border-color:transparent;color:var(--fg);box-shadow:var(--sh-1)}
+header.top .themebtn:hover{background:var(--surface-2);box-shadow:var(--sh-2)}
 /* แถบสลับสมุด + แท็บย่อย (กระจกใส) */
 .subbar{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .modes{border-radius:999px;padding:4px;gap:2px;background:color-mix(in srgb,var(--surface-2) 90%,var(--line))}
@@ -1023,7 +1033,15 @@ const THEMES=[["","มิ้นต์","เขียวมิ้นต์ ตา
 ["sunset","พระอาทิตย์ตก","โทนครีมอุ่น ส้มอิฐ",["#fbf3ea","#fffaf4","#c2571a","#2d7a3e","#b3261e"]],
 ["sakura","ซากุระ","โทนชมพูอ่อน หวาน ๆ",["#fdf2f6","#ffffff","#c43d78","#1f7a52","#b3261e"]]];
 const platTheme=document.documentElement.getAttribute("data-theme");
-function applyTheme(t){const r=document.documentElement;if(t&&THEMES.some(x=>x[0]===t))r.setAttribute("data-theme",t);else if(platTheme)r.setAttribute("data-theme",platTheme);else r.removeAttribute("data-theme")}
+/* ให้สีแถบสถานะของเบราว์เซอร์/มือถือ เป็นสีเดียวกับธีม (สีหลัก --accent) */
+function themeColorMeta(){
+  const c=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  if(!c)return;
+  let m=document.querySelector('meta[name="theme-color"]');
+  if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}
+  m.setAttribute("content",c);
+}
+function applyTheme(t){const r=document.documentElement;if(t&&THEMES.some(x=>x[0]===t))r.setAttribute("data-theme",t);else if(platTheme)r.setAttribute("data-theme",platTheme);else r.removeAttribute("data-theme");themeColorMeta()}
 let theme="";try{theme=localStorage.getItem("debt-theme")||""}catch(e){}
 applyTheme(theme);
 let uiSeeded=false;
