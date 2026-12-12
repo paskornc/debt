@@ -2649,6 +2649,7 @@ function infoCard(d,v){
       <label>ดอกเบี้ยต่อเดือน (%)<input id="f_rate" type="number" min="0" step="any" inputmode="decimal" value="${esc(v.rate)}"></label>
       <label>ยอดหลักเริ่มต้น (บาท)<input id="f_prin" type="number" min="0" step="any" inputmode="decimal" value="${esc(v.principal)}"></label>
       <label>เริ่มนับตั้งแต่เดือน<input id="f_start" type="month" value="${esc(v.startMonth||ym)}"></label>
+      <label class="full">กระเป๋าที่ใช้ให้ยืม (เงินออกจากกระเป๋านี้)<select id="f_wallet"><option value="">ไม่ระบุ — ไม่ตัดเงินจากกระเป๋า</option>${walletOpts(v.wallet)}</select></label>
       <label class="full">เบอร์โทรหรือ LINE<input id="f_phone" value="${esc(v.phone||"")}"></label>
       <label class="full">รวมกับลูกหนี้คนเดียวกัน (ชื่อกลุ่ม)<input id="f_group" value="${esc(v.group||"")}" placeholder="เว้นว่างได้ ระบบใช้ชื่อที่ตัดวงเล็บท้ายออก"></label>
       <label class="full">หมายเหตุ<textarea id="f_note" rows="3">${esc(v.note||"")}</textarea></label>
@@ -2824,7 +2825,8 @@ async function saveDebtor(){
   const old=editId?debtors.find(x=>x.id===editId):null;
   const d={...(old||{payments:[],createdAt:todayIso()}),id:old?old.id:uid(),name,dueDay:day,principal:prin,
     rate:$("#f_rate").value===""?10:+$("#f_rate").value,phone:$("#f_phone").value.trim(),note:$("#f_note").value.trim(),
-    active:$("#f_active").checked,startMonth:$("#f_start").value||ym,group:$("#f_group").value.trim()};
+    active:$("#f_active").checked,startMonth:$("#f_start").value||ym,group:$("#f_group").value.trim(),
+    wallet:($("#f_wallet")&&$("#f_wallet").value)||""};
   await persist(d);
   toast(old?"บันทึกข้อมูลแล้ว":"เพิ่มลูกหนี้รายใหม่แล้ว");
   if(old){closeSheet()}else{openSheet(d.id)}
@@ -3376,6 +3378,7 @@ function allCash(){
   const out=cashtx.map(t=>({...t}));
   const iw=interestWalletId();
   debtors.forEach(d=>{
+    if(d.wallet&&+d.principal>0){const im=d.startMonth||String(d.createdAt||"").slice(0,7)||ym;out.push({id:"ini:"+d.id,virtual:true,did:d.id,month:im,type:"expense",amount:+d.principal,date:d.createdAt||(im+"-01"),cat:"e_lend",wallet:d.wallet,note:"ให้ยืม "+d.name,ts:idTs(d.id)})}
     (d.payments||[]).forEach(p=>out.push({id:"pay:"+d.id+":"+p.id,virtual:true,did:d.id,month:p.month,type:"income",amount:+p.amount||0,date:p.date||(p.month+"-01"),undated:!p.date,cat:"i_int",wallet:p.wallet||iw,note:"ดอกเบี้ย "+d.name,ts:idTs(p.id)}));
     (d.changes||[]).forEach(c=>{const dl=+c.delta||0;out.push({id:"chg:"+d.id+":"+c.id,virtual:true,did:d.id,month:c.month,type:dl>0?"expense":"income",amount:Math.abs(dl),date:c.date||(c.month+"-01"),undated:!c.date,cat:dl>0?"e_lend":"i_repay",wallet:c.wallet||iw,note:(dl>0?"ให้ยืมเพิ่ม ":"รับคืนต้น ")+d.name,ts:idTs(c.id)})});
   });
