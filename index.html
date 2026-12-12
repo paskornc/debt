@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="สมุดลูกหนี้">
+<meta name="theme-color" content="#0b6b73">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACzklEQVR42u3dMUorURQG4HNDOgVRl6C4Oe2MlXYJKhiIhYtyM1q5AAubFJMg0TjnXL+PlA+emJ9z/5l7Z2wHl9cBQyZ+BQgHwoFw8Aem0ZrfAsPhEA0sKwgHwoFCismBqxVMDoQDhRSTA4QDVyuYHCikmBwIB8KBqxUUUiwrIBwIB8LBXq5WFFJMDoQD4UA4UEgxORAOhIPud2VD52Djln2WH+X19ub7//ji+KiPL+BkduewD8Pel4uIOE0ZEZ0jhbflQjiolI9JREvzkY9Fpq+jTWQjWT7meb4RywqblxWDI93weJon+UZMDtwhLaa5Q0rmbFhWEA7srVhVFFLxUEhlQ+dAIUU46OlqRelIWDkUUhRS6m68de7wajbWf/3xshQOsdj2A9SNiEKqkG7pHJ0eBRt9bPzoJ3GGlHATDOHIJU8NLFxIbdm7C7bltU/R9/CoeJ8jyZfS/02w6neidA50Dkp1DpMDW/YGh0cTZMOygkJqdpgcKKQ4Q4oHqcNhwdjb3opC6gypQkqU3XhzhtQZUmdIsazwmy+pbUk+zpCuP7eS4WNy8C/vkNY9QxrOkDpDqpDizT5Efw9Sgy17W/YmB8KBLXvrisM+5DzsIx3SoXPg9nl4D6lC6gypZYUxD/ukOe3jDOn6a58yfEwOLCvsFI4+n00o/h7SFN+IyYEzpM6Q2lvp406UB6lxEwyXsiik2LIHz614bsXkQDhQSBVSkwOFFIUUhRSFFIUUD1JjdHiQWjQsKyikRofJgUKKM6T4G2/s6ux+5bVP5L6QtaykGxsPK4WUwWQ8p/o6TI5UyQhb9hRIRkRMm1VlVOePz1/vecrYjFM1INwhJRwTRDiwZY/nVsCygnAgHCikKKRYVhAOhAOFFLuyCIdooHMgHCikKKRYVnC1gsmBQopCimUFhANXKyikKKToHAgHwkH5qxWVA4UUywrCgXAwok/ksFvET9UoTAAAAABJRU5ErkJggg==">
 <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -16,6 +22,15 @@
 var CFG="gs-cfg",MIR="gs-mirror",QUE="gs-queue",SINCE="gs-since";
 function lget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+/* ลิงก์เชื่อมต่อ: เปิด https://…/#gs=<รหัส> ครั้งเดียวในเครื่องใหม่ จะตั้งค่า URL+คีย์ให้อัตโนมัติ (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์) */
+try{
+  var mh=/^#gs=([A-Za-z0-9_\-]+)$/.exec(location.hash||"");
+  if(mh){
+    var j=JSON.parse(decodeURIComponent(escape(atob(mh[1].replace(/-/g,"+").replace(/_/g,"/")))));
+    if(j&&/^https:\/\/script\.google(usercontent)?\.com\//.test(j.u)&&j.k)lset(CFG,{url:j.u,key:j.k});
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+}catch(e){}
 var cfg=lget(CFG,null);if(cfg&&(!cfg.url||!cfg.key))cfg=null;
 var mirror=lget(MIR,{}),queue=lget(QUE,[]),since=+(lget(SINCE,0)||0),listeners={},firstDone={},state="idle",lastErr="";
 var hadMirror=Object.keys(mirror).length>0;
@@ -44,8 +59,8 @@ function dialog(){
   var h='<div><h3>☁ ฐานข้อมูล Google Sheet</h3>';
   if(cfg){
     h+='<p class="st">เชื่อมแล้ว · '+(state==="err"?"ซิงก์ไม่สำเร็จ ("+esc(lastErr)+")":state==="sync"?"กำลังซิงก์…":"ซิงก์แล้ว")+'</p><p>รอส่งขึ้นชีต: '+queue.length+' รายการ</p>'
-     +'<button id="gs_now">ซิงก์เดี๋ยวนี้</button><button class="r" id="gs_off">ตัดการเชื่อมต่อ</button><button class="g" id="gs_x">ปิด</button>'
-     +'<p style="margin-top:12px">ตัดการเชื่อมต่อจะลบสำเนาในเครื่องนี้ ข้อมูลใน Google Sheet ยังอยู่ครบ</p>';
+     +'<button id="gs_link">คัดลอกลิงก์เชื่อมต่อสำหรับเครื่องอื่น</button><button id="gs_now">ซิงก์เดี๋ยวนี้</button><button class="r" id="gs_off">ตัดการเชื่อมต่อ</button><button class="g" id="gs_x">ปิด</button>'
+     +'<p style="margin-top:12px">ลิงก์เชื่อมต่อมีคีย์ลับอยู่ในนั้น ส่งให้ตัวเองเท่านั้น (เช่น AirDrop หรือบันทึกส่วนตัว) แล้วเปิดในเครื่องใหม่ครั้งเดียว</p><p>ตัดการเชื่อมต่อจะลบสำเนาในเครื่องนี้ ข้อมูลใน Google Sheet ยังอยู่ครบ</p>';
   }else{
     h+='<p>เก็บข้อมูลไว้ใน Google Sheet ของคุณ ใช้ได้หลายเครื่อง วิธีสร้างดูในไฟล์ SETUP.md</p>'
      +'<label>URL ของ Web App (ลงท้ายด้วย /exec)</label><input id="gs_url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://script.google.com/macros/s/…/exec">'
@@ -56,6 +71,12 @@ function dialog(){
   var q=function(i){return m.querySelector("#"+i)};
   q("gs_x").onclick=close;
   if(cfg){
+    q("gs_link").onclick=function(){
+      var s=btoa(unescape(encodeURIComponent(JSON.stringify({u:cfg.url,k:cfg.key})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      var link=location.origin+location.pathname+"#gs="+s;
+      var done=function(){q("gs_link").textContent="คัดลอกแล้ว ✓"};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done,function(){prompt("คัดลอกลิงก์นี้",link)});else prompt("คัดลอกลิงก์นี้",link);
+    };
     q("gs_now").onclick=function(){sync(true);close()};
     q("gs_off").onclick=function(){if(!confirm("ตัดการเชื่อมต่อ Google Sheet จากเครื่องนี้?"))return;[CFG,MIR,QUE,SINCE].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});location.reload()};
   }else q("gs_ok").onclick=function(){
